@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Media Guard Agent — Панель ИБ</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #182230;
+      --muted: #5d6b82;
+      --border: #e1e6ef;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --allow-bg: #ecfdf3;
+      --allow-fg: #067647;
+      --allow-bd: #abefc6;
+      --flag-bg: #fffaeb;
+      --flag-fg: #b54708;
+      --flag-bd: #fedf89;
+      --block-bg: #fef3f2;
+      --block-fg: #b42318;
+      --block-bd: #fecdca;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .api-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .api-bar input {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 13px;
+      width: 185px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .stat-card .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat-card .value {
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .val-allow { color: var(--allow-fg); }
+    .val-flag { color: var(--flag-fg); }
+    .val-block { color: var(--block-fg); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 820px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .dropzone {
+      border: 2px dashed #c5d0e0;
+      border-radius: 12px;
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      background: #fafbfd;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .dropzone p {
+      margin: 6px 0;
+      font-size: 14px;
+    }
+    .dropzone .hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .preview {
+      margin-top: 12px;
+      display: none;
+      text-align: center;
+    }
+    .preview img, .preview video {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .preview audio {
+      width: 100%;
+      margin-top: 6px;
+    }
+    .file-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .controls {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    button.primary {
+      flex: 1;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.secondary:hover { background: #f8fafc; }
+
+    .placeholder {
+      color: var(--muted);
+      font-size: 14px;
+      padding: 36px 12px;
+      text-align: center;
+    }
+
+    .verdict-banner {
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid transparent;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .verdict-ALLOW { background: var(--allow-bg); color: var(--allow-fg); border-color: var(--allow-bd); }
+    .verdict-FLAG { background: var(--flag-bg); color: var(--flag-fg); border-color: var(--flag-bd); }
+    .verdict-BLOCK { background: var(--block-bg); color: var(--block-fg); border-color: var(--block-bd); }
+
+    .verdict-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .verdict-reason {
+      font-size: 13px;
+      margin-top: 2px;
+    }
+    .verdict-score {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .verdict-score .num {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .verdict-score .sub {
+      font-size: 11px;
+      opacity: 0.85;
+    }
+
+    .bar-row {
+      margin-bottom: 10px;
+    }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 8px;
+      background: #e9eef5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .meta-info {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: grid;
+      gap: 4px;
+      word-break: break-all;
+    }
+
+    .error-box {
+      margin-top: 10px;
+      background: var(--block-bg);
+      color: var(--block-fg);
+      border: 1px solid var(--block-bd);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      display: none;
+    }
+
+    .table-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge-ALLOW { background: var(--allow-bg); color: var(--allow-fg); border-color: var(--allow-bd); }
+    .badge-FLAG { background: var(--flag-bg); color: var(--flag-fg); border-color: var(--flag-bd); }
+    .badge-BLOCK { background: var(--block-bg); color: var(--block-fg); border-color: var(--block-bd); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Media Guard Agent v2.0</h1>
+        <p>Шлюз обнаружения синтетического контента (изображения, аудио, видео)</p>
+      </div>
+      <div class="api-bar">
+        <label for="apiKey">X-API-Key:</label>
+        <input id="apiKey" type="password" value="dev-secret-key-2026" />
+        <button class="secondary" type="button" onclick="refreshDashboard()">Обновить</button>
+      </div>
+    </header>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="label">Всего проверено</div>
+        <div class="value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Пропущено (ALLOW)</div>
+        <div class="value val-allow" id="statAllow">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Модерация (FLAG)</div>
+        <div class="value val-flag" id="statFlag">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Заблокировано (BLOCK)</div>
+        <div class="value val-block" id="statBlock">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Среднее время</div>
+        <div class="value" id="statMs">0 мс</div>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <div class="card">
+        <h2>1. Проверка медиафайла</h2>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" hidden accept="image/*,audio/*,video/*" />
+          <p><strong>Перетащите файл сюда</strong> или нажмите для выбора</p>
+          <p class="hint">Фото (.jpg, .png, .webp) • Аудио (.wav, .mp3, .ogg) • Видео (.mp4, .mov, .webm)</p>
+        </div>
+
+        <div class="preview" id="previewBox">
+          <div id="previewMedia"></div>
+          <div class="file-meta" id="fileMeta"></div>
+        </div>
+
+        <div class="controls">
+          <button class="primary" id="analyzeBtn" disabled onclick="inspectFile()">
+            Проверить файл
+          </button>
+        </div>
+        <div class="error-box" id="errorBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Результат анализа</h2>
+        <div id="resultPlaceholder" class="placeholder">
+          Загрузите файл слева и нажмите «Проверить файл», чтобы увидеть вердикт и оценки по модальностям.
+        </div>
+        <div id="resultContent" style="display:none;"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="table-head">
+        <h2 style="margin:0;">Журнал событий ИБ (последние проверки)</h2>
+        <button class="secondary" type="button" onclick="refreshDashboard()">↻ Обновить журнал</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Время (UTC)</th>
+              <th>Тип</th>
+              <th>Источник</th>
+              <th>Риск</th>
+              <th>Решение</th>
+              <th>Время</th>
+              <th>SHA-256</th>
+            </tr>
+          </thead>
+          <tbody id="logsBody">
+            <tr><td colspan="7" style="color:var(--muted);text-align:center;">Записей пока нет</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MODALITY_LABELS = {
+      image_ai: "ИИ-генерация кадра",
+      face_deepfake: "Дипфейк лица",
+      audio_spoof: "Синтез речи / аудио",
+      metadata_anomaly: "Аномалии метаданных (EXIF)"
+    };
+
+    const ACTION_LABELS = {
+      ALLOW: "ПРОПУЩЕНО",
+      FLAG: "НА МОДЕРАЦИЮ",
+      BLOCK: "ЗАБЛОКИРОВАНО"
+    };
+
+    let selectedFile = null;
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const previewBox = document.getElementById("previewBox");
+    const previewMedia = document.getElementById("previewMedia");
+    const fileMeta = document.getElementById("fileMeta");
+    const errorBox = document.getElementById("errorBox");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files.length) handleFile(fileInput.files[0]);
+    });
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+    function clearError() {
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+    }
+
+    function handleFile(file) {
+      clearError();
+      selectedFile = file;
+      analyzeBtn.disabled = false;
+
+      const url = URL.createObjectURL(file);
+      previewMedia.innerHTML = "";
+      if (file.type.startsWith("image/")) {
+        previewMedia.innerHTML = `<img src="${url}" alt="preview" />`;
+      } else if (file.type.startsWith("audio/")) {
+        previewMedia.innerHTML = `<audio controls src="${url}"></audio>`;
+      } else if (file.type.startsWith("video/")) {
+        previewMedia.innerHTML = `<video controls src="${url}"></video>`;
+      }
+
+      const sizeKb = (file.size / 1024).toFixed(1);
+      fileMeta.textContent = `${file.name} • ${sizeKb} КБ`;
+      previewBox.style.display = "block";
+    }
+
+    function getHeaders() {
+      return { "X-API-Key": document.getElementById("apiKey").value.trim() };
+    }
+
+    function barColor(val) {
+      if (val >= 0.75) return "#d92d20";
+      if (val >= 0.45) return "#dc6803";
+      return "#079455";
+    }
+
+    function renderResult(data) {
+      document.getElementById("resultPlaceholder").style.display = "none";
+      const box = document.getElementById("resultContent");
+      box.style.display = "block";
+
+      const riskPct = Math.round(data.risk_score * 100);
+      const barsHtml = Object.entries(data.scores || {})
+        .filter(([, v]) => v !== null && v !== undefined)
+        .map(([k, v]) => {
+          const pct = Math.round(v * 100);
+          return `
+            <div class="bar-row">
+              <div class="bar-head">
+                <span>${MODALITY_LABELS[k] || k}</span>
+                <strong>${pct}%</strong>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${pct}%;background:${barColor(v)};"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const detailItems = [];
+      if (data.details) {
+        if (data.details.resolution) detailItems.push(`Разрешение: ${data.details.resolution}`);
+        if (data.details.faces_detected !== undefined) detailItems.push(`Найдено лиц: ${data.details.faces_detected}`);
+        if (data.details.frames_checked !== undefined) detailItems.push(`Проверено кадров: ${data.details.frames_checked}`);
+        if (data.details.audio_analyzed !== undefined) detailItems.push(`Аудио проверено: ${data.details.audio_analyzed ? "да" : "нет"}`);
+        if (data.details.duration_sec !== undefined) detailItems.push(`Длительность: ${data.details.duration_sec} сек.`);
+        if (Array.isArray(data.details.metadata_notes) && data.details.metadata_notes.length) {
+          detailItems.push(`EXIF: ${data.details.metadata_notes.join("; ")}`);
+        }
+      }
+
+      box.innerHTML = `
+        <div class="verdict-banner verdict-${data.action}">
+          <div>
+            <div class="verdict-title">${ACTION_LABELS[data.action] || data.action} (${data.action})</div>
+            <div class="verdict-reason">${data.reason}</div>
+          </div>
+          <div class="verdict-score">
+            <div class="num">${riskPct}%</div>
+            <div class="sub">риск синтетики</div>
+          </div>
+        </div>
+        ${barsHtml || "<p style='color:var(--muted);font-size:13px;'>Нет активных оценок</p>"}
+        <div class="meta-info">
+          <div><strong>Время обработки:</strong> ${data.processing_ms} мс • <strong>ID события:</strong> <span class="mono">${data.event_id}</span></div>
+          <div><strong>SHA-256:</strong> <span class="mono">${data.sha256}</span></div>
+          ${detailItems.length ? `<div><strong>Детали:</strong> ${detailItems.join(" • ")}</div>` : ""}
+        </div>
+      `;
+    }
+
+    async function inspectFile() {
+      if (!selectedFile) return;
+      clearError();
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "Анализ...";
+
+      try {
+        const form = new FormData();
+        form.append("file", selectedFile);
+        form.append("source", "web_ui");
+
+        const res = await fetch("/api/v1/inspect", {
+          method: "POST",
+          headers: getHeaders(),
+          body: form
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || `Ошибка сервера (${res.status})`);
+        }
+        renderResult(data);
+        await refreshDashboard();
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Проверить файл";
+      }
+    }
+
+    async function refreshDashboard() {
+      try {
+        const [statsRes, logsRes] = await Promise.all([
+          fetch("/api/v1/stats", { headers: getHeaders() }),
+          fetch("/api/v1/logs?limit=20", { headers: getHeaders() })
+        ]);
+        if (!statsRes.ok || !logsRes.ok) return;
+
+        const stats = await statsRes.json();
+        const logsData = await logsRes.json();
+
+        document.getElementById("statTotal").textContent = stats.total_inspected ?? 0;
+        document.getElementById("statAllow").textContent = stats.by_action?.ALLOW ?? 0;
+        document.getElementById("statFlag").textContent = stats.by_action?.FLAG ?? 0;
+        document.getElementById("statBlock").textContent = stats.by_action?.BLOCK ?? 0;
+        document.getElementById("statMs").textContent = `${stats.avg_processing_ms ?? 0} мс`;
+
+        const tbody = document.getElementById("logsBody");
+        const logs = logsData.logs || [];
+        if (!logs.length) {
+          tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Записей пока нет</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = logs.map((r) => {
+          const ts = (r.timestamp || "").replace("T", " ").slice(0, 19);
+          const risk = Math.round((r.risk_score || 0) * 100);
+          const hashShort = (r.sha256 || "").slice(0, 16) + "...";
+          return `
+            <tr>
+              <td class="mono">${ts}</td>
+              <td>${r.media_type || "-"}</td>
+              <td>${r.source || "-"}</td>
+              <td><strong>${risk}%</strong></td>
+              <td><span class="badge badge-${r.action}">${r.action}</span></td>
+              <td>${r.processing_ms ?? "-"} мс</td>
+              <td class="mono" title="${r.sha256 || ""}">${hashShort}</td>
+            </tr>
+          `;
+        }).join("");
+      } catch (e) {
+        // Тихо пропускаем, если сервер ещё стартует
+      }
+    }
+
+    refreshDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+.idea/
+.vscode/
+
+.env
+.env.*
+
+audit_log.jsonl
+temp_*
+*.tmp
